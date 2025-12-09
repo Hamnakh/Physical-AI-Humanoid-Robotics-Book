@@ -5,7 +5,6 @@ on:
       - main
       - master
   workflow_dispatch:
-
 jobs:
   deploy:
     name: Deploy Docusaurus site to Pages
@@ -18,11 +17,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: 'npm'
@@ -32,10 +33,21 @@ jobs:
         working-directory: book_frontend
         run: npm ci
 
-      # ← YE LINE CHANGE KAR DO (sabse important) ←
-      - name: Build website
+      - name: Build
         working-directory: book_frontend
-        run: npm run build -- --base /Physical-AI-Humanoid-Robotics-Book/
+        run: npm run build
+
+      - name: Verify build output  # Ye step ensure karega ki files bani hain
+        working-directory: book_frontend
+        run: |
+          if [ ! -d "build" ] || [ -z "$(ls -A build)" ]; then
+            echo "❌ Build folder is empty or missing! Check npm run build."
+            exit 1
+          fi
+          echo "✅ Build successful. Files count:"
+          find build -type f | wc -l
+          echo "Sample files:"
+          ls -la build/ | head -5
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
