@@ -1,12 +1,9 @@
 name: Deploy Docusaurus to GitHub Pages
-
 on:
   push:
     branches:
       - main
       - master
-    # Review gh actions docs if you want to further define triggers, paths, etc
-    # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#on
   workflow_dispatch:
 
 jobs:
@@ -24,6 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -34,9 +32,10 @@ jobs:
         working-directory: book_frontend
         run: npm ci
 
+      # ← YE LINE CHANGE KAR DO (sabse important) ←
       - name: Build website
         working-directory: book_frontend
-        run: npm run build
+        run: npm run build -- --base /Physical-AI-Humanoid-Robotics-Book/
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
