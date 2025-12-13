@@ -1,26 +1,27 @@
-# render.yaml - Render Blueprint (free tier uses v1)
+# render.yaml - Render Blueprint for Physical AI Book RAG Chatbot
 services:
+  # Web service for the FastAPI backend
   - type: web
     name: rag-chatbot-api
     env: python
-    region: oregon
-    plan: free
+    region: oregon  # You can change to your preferred region
+    plan: free      # Free tier for development
     branch: main
     rootDir: backend
 
-    # Optimized build for PyTorch CPU-only
+    # Optimized build for PyTorch CPU-only (faster startup on Render free tier)
     buildCommand: pip install --upgrade pip && pip install torch==2.5.0 --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt
 
     # Extended timeout for model loading on first start
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --timeout-keep-alive 300
 
     # Health check
-    healthCheckPath: /
+    healthCheckPath: /api/health
 
     envVars:
       # OpenAI Configuration
       - key: OPENAI_API_KEY
-        sync: false
+        sync: false  # Mark as secret
       - key: OPENAI_CHAT_MODEL
         value: gpt-4o-mini
       - key: OPENAI_TEMPERATURE
@@ -38,23 +39,29 @@ services:
 
       # Qdrant Configuration
       - key: QDRANT_URL
-        sync: false
+        sync: false  # Mark as secret
       - key: QDRANT_API_KEY
-        sync: false
+        sync: false  # Mark as secret
       - key: QDRANT_COLLECTION_NAME
         value: book_content
       - key: QDRANT_VECTOR_SIZE
         value: "768"
 
-      # Database
+      # Database Configuration
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: rag-chatbot-db
+          property: connectionString
 
       # Application Configuration
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: API_VERSION
+        value: 1.0.0
       - key: ENVIRONMENT
         value: production
       - key: CORS_ORIGINS
-        value: http://localhost:3000,https://muzaffar401.github.io
+        value: "*"  # Update this to your specific frontend domains in production for security
       - key: RATE_LIMIT_PER_MINUTE
         value: "10"
       - key: LOG_LEVEL
@@ -63,3 +70,8 @@ services:
       # Performance optimization for free tier
       - key: OMP_NUM_THREADS
         value: "1"
+
+databases:
+  - name: rag-chatbot-db
+    region: oregon  # Should match service region for lowest latency
+    plan: free      # Free tier for development
